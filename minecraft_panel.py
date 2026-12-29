@@ -378,9 +378,9 @@ class Panel(QMainWindow):
         for column in range(4):
             toolbar.setColumnStretch(column, 1)
         for index, (caption, action) in enumerate((
-            ("啟動選取項目", self.start_selected), ("關閉選取項目", self.stop_selected),
-            ("全部啟動", self.start_all), ("查看主控台", self.open_console),
-            ("設定關閉方式", self.edit_stop), ("強制關閉選取項目", self.force_selected),
+            ("啟動選取項目", self.start_selected), ("全部啟動", self.start_all),
+            ("關閉選取項目", self.stop_selected), ("強制關閉選取項目", self.force_selected),
+            ("查看主控台", self.open_console), ("設定關閉方式", self.edit_stop),
             ("新增啟動檔", self.add_entries), ("從清單移除", self.remove_entries),
         )):
             button = QPushButton(caption)
