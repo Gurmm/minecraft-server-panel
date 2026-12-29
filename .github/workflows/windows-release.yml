@@ -31,9 +31,9 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: |
           python -m py_compile minecraft_panel.py
-          python -c "from PySide6.QtWidgets import QApplication; from minecraft_panel import Panel; app = QApplication([]); panel = Panel(); assert panel.items.columnCount() == 3"
+          python -c "from PySide6.QtWidgets import QApplication; from minecraft_panel import Panel; app = QApplication([]); panel = Panel(); assert panel.items.columnCount() == 3; assert not panel.windowIcon().isNull(); panel.resize(620, 420); panel.show(); app.processEvents(); assert panel.items.width() > 500"
       - name: Build Windows EXE
-        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name Minecraft_Server_Panel minecraft_panel.py
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --icon panel.ico --add-data "panel.ico;." --name Minecraft_Server_Panel minecraft_panel.py
       - name: Publish GitHub Release
         shell: pwsh
         env:
