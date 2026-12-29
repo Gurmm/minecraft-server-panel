@@ -16,7 +16,7 @@ python3 -m venv .venv
 .venv/bin/python minecraft_panel.py
 ```
 
-1. 把 `Start_MCDR.sh` 放到 MCDR 資料夾，把 `Start_Velocity.sh` 放到含有 `velocity.jar` 的資料夾。
+1. 請自行準備 MCDReforged 與 Velocity 的啟動腳本，放到對應伺服器資料夾；專案不再附帶範例 `.sh` 檔案。
 2. 透過「新增啟動檔」加入兩個檔案。macOS 也接受 `.command`。自訂啟動檔應以前景程序執行服務，讓面板能讀取輸出及送出指令。
 3. 伺服器須能用 `python3 -m mcdreforged` 和 `java -jar velocity.jar` 啟動。如果 MCDR 安裝在另一個虛擬環境，請把 MCDR 範例中的 `python3` 換成該環境的 Python 絕對路徑。
 
