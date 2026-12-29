@@ -1,3 +1,8 @@
+## 介面更新
+
+- 新增原創伺服器圖示，套用到視窗標題列、工作列、通知區及 EXE。
+- 更新工具列和清單樣式，顯示執行中的項目數，滑鼠停在路徑上可看完整內容。
+
 ## Windows 版
 
 下載 Assets 裡的 Minecraft_Server_Panel.exe。此版本使用 Python＋PySide6，並已把執行所需的 Python 和 Qt 元件打包進 EXE。

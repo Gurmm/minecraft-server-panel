@@ -44,7 +44,7 @@ Windows 支援現有的 `.bat`、`.cmd`。首次開啟會嘗試載入舊版面�
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install pyinstaller
-.\.venv\Scripts\python.exe -m PyInstaller --clean --onefile --windowed --name Minecraft_Server_Panel minecraft_panel.py
+.\.venv\Scripts\python.exe -m PyInstaller --clean --onefile --windowed --icon panel.ico --add-data "panel.ico;." --name Minecraft_Server_Panel minecraft_panel.py
 ```
 
 執行檔會出現在 `dist\Minecraft_Server_Panel.exe`。自行編譯的 EXE 仍須另外簽署，Windows 智慧型應用程式控制可能攔截未簽署的版本。macOS 請依上面的說明使用 Python 原始碼。
