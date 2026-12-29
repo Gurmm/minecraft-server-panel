@@ -1,0 +1,45 @@
+name: Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release tag (for example v1.0.0)'
+        required: true
+        default: v1.0.0
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-release
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt pyinstaller
+      - name: Validate Python and initialize the Qt interface
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m py_compile minecraft_panel.py
+          python -c "from PySide6.QtWidgets import QApplication; from minecraft_panel import Panel; app = QApplication([]); panel = Panel(); assert panel.items.columnCount() == 3"
+      - name: Build Windows EXE
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name Minecraft_Server_Panel minecraft_panel.py
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.version }}
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v\d+\.\d+\.\d+$') { throw 'Use a tag such as v1.0.0.' }
+          gh release create $env:RELEASE_TAG "dist/Minecraft_Server_Panel.exe" --target "${{ github.sha }}" --title "Minecraft Server Panel $env:RELEASE_TAG" --notes-file RELEASE_NOTES.md
+          if ($LASTEXITCODE -ne 0) { throw 'GitHub Release creation failed.' }
