@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 from PySide6.QtCore import QProcess, QProcessEnvironment, QSettings, Qt, QTimer
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QBrush, QColor, QIcon
 from PySide6.QtWidgets import (
     QApplication, QAbstractItemView, QFileDialog, QHBoxLayout, QHeaderView,
     QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QPlainTextEdit,
@@ -307,6 +307,34 @@ class Session:
         self.panel.statusBar().showMessage(f"{self.path.name}：{self.process.errorString()}", 8000)
 
 
+PANEL_STYLE = """
+QWidget#panelSurface { background: #eef3f8; color: #203047; }
+QWidget#panelHeader { background: #142840; border-radius: 12px; }
+QLabel#panelTitle { color: #ffffff; font-size: 22px; font-weight: 700; }
+QLabel#panelSummary { color: #d0deef; font-size: 13px; }
+QLabel#panelHint { color: #4b5d73; }
+QPushButton[panelAction="true"] {
+    color: #203047; background: #ffffff; border: 1px solid #d5e0ec;
+    border-radius: 7px; padding: 7px 8px; font-weight: 600;
+}
+QPushButton[panelAction="true"]:hover { background: #e3edf8; }
+QPushButton[tone="start"] { background: #176348; border-color: #176348; color: #ffffff; }
+QPushButton[tone="start"]:hover { background: #104f39; }
+QPushButton[tone="stop"] { background: #fbe6e8; border-color: #ebc9cd; color: #812c37; }
+QPushButton[tone="stop"]:hover { background: #f5d5da; }
+QTreeWidget#panelList {
+    background: #ffffff; alternate-background-color: #f6f9fc;
+    color: #203047; border: 1px solid #d5e0ec; border-radius: 8px;
+}
+QTreeWidget#panelList::item { min-height: 29px; }
+QTreeWidget#panelList::item:selected { background: #d9eafb; color: #132742; }
+QHeaderView::section {
+    background: #e5edf5; color: #364c66; border: none;
+    border-bottom: 1px solid #d5e0ec; padding: 7px; font-weight: 700;
+}
+"""
+
+
 def panel_icon():
     base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
     return QIcon(str(base / "panel.ico"))
@@ -316,16 +344,39 @@ class Panel(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Minecraft 伺服器控制面板")
-        self.resize(840, 400)
+        self.resize(900, 500)
         self.setWindowIcon(panel_icon())
         self.sessions = {}
         self.settings = QSettings("MinecraftBatPanel", "PortablePanel")
         self.rules = json.loads(self.settings.value("stop_rules", "{}"))
         self.entries = self.load_entries()
         central = QWidget()
+        central.setObjectName("panelSurface")
+        central.setStyleSheet(PANEL_STYLE)
         self.setCentralWidget(central)
         layout = QVBoxLayout(central)
+        layout.setContentsMargins(16, 16, 16, 12)
+        layout.setSpacing(10)
+        header = QWidget()
+        header.setObjectName("panelHeader")
+        header_layout = QHBoxLayout(header)
+        header_layout.setContentsMargins(16, 12, 16, 12)
+        emblem = QLabel()
+        emblem.setPixmap(self.windowIcon().pixmap(40, 40))
+        header_layout.addWidget(emblem)
+        headings = QVBoxLayout()
+        title = QLabel("Minecraft 伺服器控制面板")
+        title.setObjectName("panelTitle")
+        self.summary = QLabel()
+        self.summary.setObjectName("panelSummary")
+        headings.addWidget(title)
+        headings.addWidget(self.summary)
+        header_layout.addLayout(headings, 1)
+        layout.addWidget(header)
         toolbar = QGridLayout()
+        toolbar.setSpacing(8)
+        for column in range(4):
+            toolbar.setColumnStretch(column, 1)
         for index, (caption, action) in enumerate((
             ("啟動選取項目", self.start_selected), ("全部啟動", self.start_all),
             ("關閉選取項目", self.stop_selected), ("強制關閉選取項目", self.force_selected),
@@ -333,19 +384,29 @@ class Panel(QMainWindow):
             ("新增啟動檔", self.add_entries), ("從清單移除", self.remove_entries),
         )):
             button = QPushButton(caption)
+            button.setProperty("panelAction", True)
+            if action in (self.start_selected, self.start_all):
+                button.setProperty("tone", "start")
+            elif action in (self.stop_selected, self.force_selected):
+                button.setProperty("tone", "stop")
+            button.setMinimumHeight(36)
             button.clicked.connect(action)
             toolbar.addWidget(button, index // 4, index % 4)
         layout.addLayout(toolbar)
-        self.setMinimumSize(620, 390)
+        self.setMinimumSize(620, 420)
         self.items = QTreeWidget()
         self.items.setHeaderLabels(["名稱", "狀態", "啟動檔路徑"])
+        self.items.setObjectName("panelList")
         self.items.setRootIsDecorated(False)
+        self.items.setAlternatingRowColors(True)
         self.items.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.items.header().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         self.items.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
         self.items.itemDoubleClicked.connect(lambda row, _: self.start(self.path_of(row)))
         layout.addWidget(self.items)
-        layout.addWidget(QLabel("按住 Ctrl／Command 或 Shift 多選。"))
+        hint = QLabel("按住 Ctrl／Command 或 Shift 多選")
+        hint.setObjectName("panelHint")
+        layout.addWidget(hint)
         self.restoring = False
         self.tray = None
         if QSystemTrayIcon.isSystemTrayAvailable():
@@ -392,6 +453,7 @@ class Panel(QMainWindow):
         self.items.clear()
         for path in self.entries:
             row = QTreeWidgetItem([path.stem, "", str(path)])
+            row.setToolTip(2, str(path))
             self.items.addTopLevelItem(row)
         self.refresh_status()
 
@@ -403,15 +465,21 @@ class Panel(QMainWindow):
         return [self.path_of(row) for row in self.items.selectedItems()]
 
     def refresh_status(self):
+        running = 0
         for index in range(self.items.topLevelItemCount()):
             row = self.items.topLevelItem(index)
             path = self.path_of(row)
             session = self.sessions.get(path)
             if session and session.busy:
+                running += 1
                 status = "正在關閉" if session.stopping else "執行中"
             else:
                 status = "可啟動" if path.is_file() else "找不到檔案"
             row.setText(1, status)
+            tone = {"執行中": "#126046", "正在關閉": "#895000",
+                    "找不到檔案": "#A03640"}.get(status, "#205F9B")
+            row.setForeground(1, QBrush(QColor(tone)))
+        self.summary.setText(f"{running} 個執行中  ·  共 {self.items.topLevelItemCount()} 個項目")
 
     def start(self, path):
         old = self.sessions.get(path)
